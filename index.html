@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>تحدي الانضباط 14 يومًا</title>
+<meta name="claude:search" content="عدّاد مهام لمدة 14 يومًا. تختار اليوم وتؤشر على المهام الثماني المنجزة، فيُحسب المجموع لكل يوم ولكل مهمة. متتبع عادات بشكل دفتر، مستوحى من اختبار الانضباط.">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;900&display=swap" rel="stylesheet">
+<style>
+:root{--paper:#f7f8f6;--ink:#17202a;--line:#b9c4cc;--hi:#ffe45c;--hiink:#17202a;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--paper:#151b22;--ink:#eef2f4;--line:#3b4753;color-scheme:dark}}
+:root[data-theme="dark"]{--paper:#151b22;--ink:#eef2f4;--line:#3b4753;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:Cairo,Tahoma,sans-serif;line-height:1.5}
+main{max-width:30rem;margin:auto;padding:1rem}
+h1{font-size:1.6rem;font-weight:900;margin:0}
+h2{font-size:1.1rem;margin:1.5rem 0 .5rem}
+.total{font-size:3rem;font-weight:900;margin:.25rem 0}
+.total small{font-size:1rem;font-weight:400}
+.days{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+button{font:inherit;color:var(--ink);background:none;border:2px solid var(--line);border-radius:6px;cursor:pointer}
+.days button{padding:.2rem 0;font-size:.8rem}
+.days b{display:block;font-size:1.1rem}
+.days button[aria-pressed="true"]{border-color:var(--ink);background:var(--hi);color:var(--hiink)}
+label{display:flex;gap:.75rem;align-items:center;padding:.6rem 0;border-bottom:1px solid var(--line);cursor:pointer}
+input{width:1.5rem;height:1.5rem;accent-color:#2f7d4f;flex:none}
+label span{flex:1}
+input:checked+span{text-decoration:line-through;opacity:.65}
+output{font-weight:600;white-space:nowrap}
+.reset{margin-top:1.5rem;padding:.4rem 1rem}
+</style>
+</head>
+<body>
+<main>
+<h1>تحدي الانضباط 14 يومًا</h1>
+<div class="total" id="total" aria-live="polite"></div>
+<div class="days" id="days"></div>
+<h2 id="dayTitle"></h2>
+<div id="tasks"></div>
+<button class="reset" id="reset">مسح كل البيانات</button>
+</main>
+<script>
+const T=["بدون مواقع التواصل في أول ساعة","النوم في نفس الوقت","بدون زر الغفوة (Snooze)","ساعة تركيز على تطوير المواقع (Website Development)","الجلوس في صمت 20 دقيقة","وقت مواقع التواصل الاجتماعي أقل من 45 دقيقة","500 استغفار","4 ساعات دراسة متواصلة"];
+const KEY="discipline14";
+const empty=()=>Array.from({length:14},()=>Array(8).fill(false));
+let data=empty(),day=0;
+try{const s=JSON.parse(localStorage.getItem(KEY));if(s){data=s.data.map(a=>a.length===10?[0,1,2,3,4,5,6,8].map(i=>i!==6&&a[i]):a);day=s.day||0}}catch(e){}
+const $=id=>document.getElementById(id);
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({data,day}))}catch(e){}};
+const count=a=>a.filter(Boolean).length;
+T.forEach((t,i)=>{const l=document.createElement("label");l.innerHTML=`<input type="checkbox"><span>${i+1}. ${t}</span><output></output>`;l.firstChild.onchange=e=>{data[day][i]=e.target.checked;save();draw()};$("tasks").append(l)});
+data.forEach((_,d)=>{const b=document.createElement("button");b.onclick=()=>{day=d;save();draw()};$("days").append(b)});
+function draw(){
+const all=data.reduce((s,a)=>s+count(a),0);
+$("total").innerHTML=`${all} <small>من 112 مهمة (${Math.round(all/1.12)}%)</small>`;
+[...$("days").children].forEach((b,d)=>{b.innerHTML=`يوم ${d+1}<b>${count(data[d])}</b>`;b.setAttribute("aria-pressed",d===day)});
+$("dayTitle").textContent=`اليوم ${day+1}: أنجزت ${count(data[day])} من 8`;
+[...$("tasks").children].forEach((l,i)=>{l.firstChild.checked=data[day][i];const o=l.lastChild;o.textContent=`${data.filter(a=>a[i]).length}/14`})
+}
+let armed=false;
+$("reset").onclick=e=>{if(!armed){armed=true;e.target.textContent="اضغط مرة أخرى لتأكيد المسح";setTimeout(()=>{armed=false;e.target.textContent="مسح كل البيانات"},4000);return}data=empty();day=0;armed=false;e.target.textContent="مسح كل البيانات";save();draw()};
+draw();
+</script>
+</body>
+</html>
